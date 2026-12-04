@@ -1,210 +1,192 @@
-# LanePulse – Real-Time Vehicle Analytics Pipeline
+<img width="1920" height="1020" alt="2026-12-04 (3)" src="https://github.com/user-attachments/assets/ef8b6c45-8355-48ca-bb4b-c7aa3de2ae01" /># LanePulse – Real-Time Vehicle Analytics Pipeline
 
-**LanePulse** is a modular, real-time traffic video analytics system built with **NVIDIA DeepStream 8.0**, **MediaMTX**, **FastAPI**, **PostgreSQL**, and **React (Vite + Recharts + hls.js)**. It detects and tracks vehicles across virtual lane lines, estimates approximate vehicle paint colour, determines `IN` vs `OUT` crossing direction, and streams live analytics to a dark-themed operations dashboard.
+## Project Overview
 
----
+LanePulse is a real-time vehicle analytics project developed as part of a technical assignment. The main objective is to detect vehicles from traffic videos, identify their approximate colours, and display the processed video through a web-based dashboard.
 
-## Problem Statement
+The project uses YOLOv8 for vehicle detection, OpenCV for image processing, and FFmpeg with MediaMTX for video streaming. FastAPI handles backend operations, while PostgreSQL is used to store vehicle event records.
 
-Manual traffic monitoring and basic total-vehicle counters fail to provide actionable directional flow (`IN` vs `OUT`), vehicle composition (`car`, `bus`, `truck`, `motorcycle`), approximate colour metadata, or peak-hour congestion insights. Additionally, naive line-crossing scripts frequently double-count vehicles due to bounding-box jitter and block inference loops with synchronous database writes.
+## Key Features
 
-## Objectives
+- **Vehicle Detection:** Detects cars, motorcycles, buses and trucks using YOLOv8.
+- **Vehicle Colour Classification:** Estimates vehicle colours using HSV-based image processing.
+- **Video Processing:** Generates annotated traffic videos with vehicle labels and bounding boxes.
+- **Video Streaming:** Uses FFmpeg and MediaMTX to stream processed videos through RTSP and HLS.
+- **Web Dashboard:** React-based interface for viewing video streams and traffic information.
+- **Video Upload:** Allows users to select and preview local video files.
+- **Backend API:** FastAPI provides REST API endpoints.
+- **Database:** PostgreSQL stores vehicle event records.
 
-1. Ingest RTSP / MP4 traffic streams via **MediaMTX** and **FFmpeg**.
-2. Run hardware-accelerated detection, tracking (`NvDCF`), colour classification, and line-crossing analytics in **NVIDIA DeepStream 8.0**.
-3. Prevent duplicate crossings using hysteresis deadbands and session-scoped unique event identities.
-4. Persist crossing events asynchronously via a thread-safe queue and background worker into **PostgreSQL** (`lanepulse`).
-5. Expose filtered analytics, traffic density indicators, and CSV exports over a **FastAPI** REST API to a **React** dashboard.
-6. Support an explicit **DEMO** mode so the full backend, database, and dashboard can be demonstrated and tested independently of NVIDIA GPU hardware.
+## Technologies Used
 
----
-
-## Technology Stack
-
-| Layer | Technologies |
-| :--- | :--- |
-| **Video Ingestion & Streaming** | MediaMTX (RTSP / HLS), FFmpeg |
-| **Computer Vision** | NVIDIA DeepStream SDK 8.0, GStreamer, PGIE (`nvinfer`), NvDCF (`nvtracker`), SGIE / HSV Colour Classifier, `nvdsanalytics`, `nvdsosd`, TensorRT / ONNX |
-| **Backend API** | Python 3, FastAPI, Uvicorn, SQLAlchemy, Pydantic, `psycopg`, Thread-safe Queue Worker |
-| **Database** | PostgreSQL (`lanepulse`) with SQLite local development fallback |
-| **Frontend Dashboard** | React 18, Vite, JavaScript, Plain CSS, Recharts, Axios, `hls.js` |
-| **Deployment** | Docker Compose, `.env` configuration |
-
----
+| Component | Technology |
+|---|---|
+| Frontend | React, Vite, JavaScript, CSS |
+| Backend | Python, FastAPI |
+| Object Detection | YOLOv8, Ultralytics |
+| Image Processing | OpenCV |
+| Video Streaming | FFmpeg, MediaMTX |
+| Database | PostgreSQL |
+| Testing | Pytest |
+| Tools | Git, GitHub, Docker, VS Code |
 
 ## System Architecture
 
 ```text
-MP4 / Camera ──(FFmpeg)──> MediaMTX (RTSP :8554 / HLS :8888)
-                                 │
-                                 ▼
-                    NVIDIA DeepStream 8.0 Pipeline
-        (nvstreammux → PGIE → NvDCF → SGIE → nvdsanalytics → nvdsosd)
-                                 │
-          ┌──────────────────────┴──────────────────────┐
-          ▼ Annotated RTSP                              ▼ Async HTTP Queue
-      MediaMTX ──(HLS)──> React Dashboard       FastAPI + EventWorker ──> PostgreSQL
+Traffic Video
+     |
+     v
+YOLOv8 Vehicle Detection
+     |
+     v
+OpenCV Colour Classification
+     |
+     v
+Annotated Video Output
+     |
+     v
+FFmpeg + MediaMTX
+     |
+     v
+RTSP / HLS Video Stream
+     |
+     v
+React Dashboard
+
+FastAPI Backend
+     |
+     v
+PostgreSQL Database
 ```
 
----
-
-## Project Directory Structure
+## Project Structure
 
 ```text
 LanePulse/
+│
 ├── backend/
 │   ├── app/
-│   │   ├── main.py
-│   │   ├── database.py
-│   │   ├── models.py
-│   │   ├── schemas.py
-│   │   ├── config.py
-│   │   ├── routes/
-│   │   │   ├── events.py
-│   │   │   ├── analytics.py
-│   │   │   └── health.py
-│   │   └── services/
-│   │       ├── event_worker.py
-│   │       ├── analytics_service.py
-│   │       └── event_validation.py
-│   ├── tests/
-│   ├── requirements.txt
-│   ├── Dockerfile
-│   └── .env.example
+│   └── tests/
+│
 ├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── index.css
-│   ├── package.json
-│   └── index.html
+│   └── src/
+│       └── components/
+│
 ├── pipeline/
-│   ├── config/
-│   │   ├── config.yaml
-│   │   ├── pgie_vehicle_config.txt
-│   │   ├── sgie_color_config.txt
-│   │   ├── tracker_nvdcf.yml
-│   │   └── nvdsanalytics_config.txt
-│   ├── models/
-│   ├── scripts/
-│   │   ├── demo_generator.py
-│   │   ├── publish_rtsp.ps1
-│   │   └── publish_rtsp.sh
+│   ├── video_input/
 │   ├── tests/
-│   ├── deepstream_pipeline.py
-│   ├── event_processor.py
-│   ├── line_counter.py
 │   ├── color_classifier.py
-│   └── tracker.py
+│   └── yolo_color_detection.py
+│
 ├── mediamtx/
-│   └── mediamtx.yml
-├── data/videos/
-├── docs/
-│   ├── architecture.md
-│   ├── api_documentation.md
-│   └── testing.md
+│
 ├── docker-compose.yml
-├── .gitignore
+├── yolov8n.pt
 └── README.md
 ```
 
----
+## Installation and Setup
 
-## Database Schema (`lanepulse`)
+### 1. Clone the Repository
 
-Table: `vehicle_events`
-
-| Column | Type | Notes |
-| :--- | :--- | :--- |
-| `id` | `INTEGER` (PK) | Auto-increment primary key |
-| `event_key` | `VARCHAR(160)` (Unique) | `{session_id}:{camera_id}:{lane_id}:{vehicle_id}:{direction}` |
-| `session_id` | `VARCHAR(64)` | Separates tracker IDs reused across restarts |
-| `vehicle_id` | `VARCHAR(64)` | Tracker ID assigned by NvDCF / tracker |
-| `camera_id` | `VARCHAR(64)` | Camera identifier (e.g., `CAM-01`) |
-| `lane_id` | `VARCHAR(64)` | Lane identifier (e.g., `LANE-01`) |
-| `vehicle_class` | `VARCHAR(32)` | `car`, `bus`, `truck`, `motorcycle` |
-| `vehicle_color` | `VARCHAR(32)` | `white`, `black`, `silver`, `grey`, `red`, `blue`, `other` |
-| `direction` | `VARCHAR(8)` | `IN` or `OUT` |
-| `confidence` | `FLOAT` | Detection confidence (`0.0` – `1.0`) |
-| `crossing_timestamp` | `TIMESTAMPTZ` | UTC timestamp of line crossing |
-| `processing_mode` | `VARCHAR(16)` | `DEEPSTREAM` or `DEMO` |
-| `created_at` | `TIMESTAMPTZ` | Database insertion timestamp |
-
----
-
-## Unique Features
-
-1. **Direction-Aware Counting:** Tracks `IN`, `OUT`, and `net_flow` separately.
-2. **Colour & Class Analytics:** Approximates paint colour using SGIE or center-cropped HSV analysis to ignore background road pixels.
-3. **Smart Duplicate Prevention:** Combines a pixel hysteresis deadband in `LineCounter` with a session-scoped unique constraint (`uq_vehicle_crossing_identity`).
-4. **Lane & Multi-Camera Support:** Filters and aggregates by `camera_id` and `lane_id`.
-5. **Peak Traffic & Density Indicator:** Computes busiest hour and classifies current traffic density (`LOW`, `MODERATE`, `HIGH`) with a transparent rolling-window formula.
-6. **Non-Blocking Event Pipeline:** Both the CV pipeline and FastAPI backend use thread-safe queues and background workers.
-7. **Filtered CSV Export & Health Monitoring:** Exports filtered datasets and monitors DB dialect, worker queue depth, and pipeline FPS.
-
----
-
-## Installation & Running Instructions
-
-### Option A: Docker Compose (PostgreSQL + MediaMTX + Backend)
 ```bash
-docker compose up --build -d
+git clone https://github.com/shravani3004/LanePulse.git
+cd LanePulse
 ```
 
-### Option B: Local Development (Windows / Linux)
+### 2. Backend Setup
 
-1. **Backend (FastAPI)**
-```powershell
-cd LanePulse\backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```bash
+cd backend
+python -m venv .venv
 ```
-*(In `backend/.env`, set `DATABASE_URL=postgresql+psycopg://lanepulse:lanepulse@localhost:5432/lanepulse` when PostgreSQL is running, or `sqlite:///./lanepulse_dev.db` for local testing without PostgreSQL.)*
 
-2. **Frontend (React + Vite)**
+Activate the virtual environment.
+
+**Windows:**
 ```powershell
-cd LanePulse\frontend
+.venv\Scripts\activate
+```
+
+Install the dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Start the backend server:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+### 3. Frontend Setup
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
 npm run dev
 ```
-Open `http://localhost:5173`.
 
-3. **DEMO Mode Event Generation**
-- Click **Generate 12 DEMO Events** in the dashboard, or run:
-```powershell
-cd LanePulse
-.\backend\.venv\Scripts\python.exe pipeline\scripts\demo_generator.py --count 25
-```
+### 4. Access the Application
 
-4. **DeepStream 8.0 Pipeline (NVIDIA GPU Linux Host)**
-- Place TensorRT/ONNX models in `pipeline/models/` (see `pipeline/models/README.md`).
-- Start MediaMTX and publish an RTSP feed with `pipeline/scripts/publish_rtsp.sh`.
-- Set `PROCESSING_MODE=DEEPSTREAM` in `backend/.env` and run:
-```bash
-python3 -m pipeline.deepstream_pipeline --config pipeline/config/config.yaml
-```
+- Dashboard: http://localhost:5173
+- Backend API: http://127.0.0.1:8000
+- API Documentation: http://127.0.0.1:8000/docs
+
+### 5. Video Streaming
+
+MediaMTX and FFmpeg are used to publish and stream the processed video through RTSP and HLS.
+
+## Current Implementation Status
+
+The following features are currently implemented and tested:
+
+- YOLOv8-based vehicle detection from traffic videos.
+- Approximate vehicle colour classification using OpenCV.
+- Annotated video generation with bounding boxes and labels.
+- RTSP and HLS streaming using FFmpeg and MediaMTX.
+- React dashboard with video stream display and local video preview.
+- FastAPI backend connected to PostgreSQL.
+- Demo vehicle event generation and database storage.
+- Backend and pipeline tests.
+
+**Implementation limitations:**
+
+- DeepStream integration has not been completed.
+- Vehicle tracking and direction counting are not yet fully connected to the YOLO detection pipeline.
+- PostgreSQL currently stores demo-generated vehicle events rather than actual events directly from YOLO processing.
+- Uploaded videos currently support browser preview; automatic YOLO processing of newly uploaded videos is not implemented.
+
+##ScreenShots
+
+1. LanePulse Dashboard
+   <img width="1920" height="1020" alt="Dashboard" src="https://github.com/user-attachments/assets/0b5cd3b2-a050-4164-a653-86a2d00a3f33" />
+   
+2. YOLO Vehicle Detection
+   <img width="1920" height="869" alt="Yolo Vehical" src="https://github.com/user-attachments/assets/2f529dbd-afb6-4a61-be2a-7db154a367c1" />
+
+3. PostgreSQL Database Records
+   <img width="1920" height="866" alt="2026-12-04 (1)" src="https://github.com/user-attachments/assets/114a98cb-d6f0-4d78-810f-564ca09f2b05" />
+   <img width="1920" height="866" alt="2026-12-04 (2)" src="https://github.com/user-attachments/assets/baffe74e-c69e-4506-bab9-df68d66f8c16" />
+
+4. Rest API
+   <img width="1920" height="872" alt="2026-12-04 (4)" src="https://github.com/user-attachments/assets/0297fd11-dfd4-43d4-89b5-db33cd56a5c5" />
+
+## Conclusion
+
+LanePulse demonstrates how computer vision, video streaming, backend APIs, databases and frontend technologies can be combined to develop a vehicle analytics application. The project helped me understand the practical implementation of vehicle detection and video processing using Python and web technologies.
+
+## Author
+
+**MCA Student Project**
+
+GitHub: [shravani3004](https://github.com/shravani3004)
+
+**Project Repository:** [LanePulse](https://github.com/shravani3004/LanePulse)
 
 ---
 
-## Screenshots
-
-- `[Placeholder: Dashboard Overview in DEMO Mode]`
-- `[Placeholder: Hourly Traffic & Vehicle Colour Charts]`
-- `[Placeholder: Annotated DeepStream HLS Stream View]`
-
----
-
-## Viva Explanation Guide (For MCA Presentation)
-
-- **Why use a Queue + Background Worker?** Database writes take milliseconds and can spike under load; putting them on a separate thread ensures the video inference loop stays at real-time FPS.
-- **How do you avoid double-counting a vehicle?** First, `LineCounter` uses a deadband around the virtual line so small bounding-box jitters don't trigger crossings. Second, the database enforces a unique key combining `session_id`, `camera_id`, `lane_id`, `vehicle_id`, and `direction`.
-- **Why include `session_id` in the unique key?** When a camera or DeepStream pipeline restarts, the tracker resets IDs starting from `1` again. Including `session_id` prevents new vehicles from colliding with yesterday's vehicle `#1`.
-- **How does colour detection avoid road tarmac bias?** `color_classifier.py` crops only the central 60% of the detected vehicle bounding box and filters out extreme shadow/glare pixels before evaluating HSV thresholds.
-
----
-
-## Limitations & Future Scope
-
-- **Current Environment Limitation:** NVIDIA DeepStream SDK 8.0 requires an NVIDIA GPU on Linux and is not executable on a standard Windows laptop without DeepStream; the DeepStream integration is cleanly isolated in `pipeline/deepstream_pipeline.py` and `pipeline/config/`.
-- **Future Scope:** Multi-stream DeepStream batching (`nvstreammux` with 4+ RTSP cameras), speed estimation via homography calibration, ANPR (license plate recognition) SGIE integration, and WebSocket push updates.
+*LanePulse – Real-Time Vehicle Analytics Pipeline*
