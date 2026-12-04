@@ -164,8 +164,8 @@ The following features are currently implemented and tested:
 ##ScreenShots
 
 1. LanePulse Dashboard
-   <img width="1920" height="1020" alt="Dashboard" src="https://github.com/user-attachments/assets/0b5cd3b2-a050-4164-a653-86a2d00a3f33" />
-   
+   <img width="1920" height="869" alt="image" src="https://github.com/user-attachments/assets/6499a039-588e-4d1b-97fb-0c40b83780c0" />
+
 2. YOLO Vehicle Detection
    <img width="1920" height="869" alt="Yolo Vehical" src="https://github.com/user-attachments/assets/2f529dbd-afb6-4a61-be2a-7db154a367c1" />
 
