@@ -1,0 +1,42 @@
+# LanePulse Computer Vision & DeepStream Pipeline Configuration
+
+camera:
+  camera_id: "CAM-01"
+  lane_id: "LANE-01"
+  session_id: "live-session-01"
+
+backend:
+  events_url: "http://localhost:8000/api/events"
+  telemetry_url: "http://localhost:8000/api/pipeline/telemetry"
+  request_timeout_sec: 3.0
+
+streaming:
+  rtsp_input_uri: "rtsp://localhost:8554/traffic_in"
+  rtsp_output_uri: "rtsp://localhost:8554/traffic_annotated"
+  hls_output_uri: "http://localhost:8888/traffic_annotated/index.m3u8"
+  muxer_width: 1280
+  muxer_height: 720
+  batched_push_timeout_usec: 40000
+
+line_crossing:
+  # Virtual counting line in pixel coordinates (1280x720 reference frame)
+  line_start: [120, 460]
+  line_end: [1160, 460]
+  # Direction sign: crossing from negative side to positive side = IN
+  in_direction_sign: 1
+  # Hysteresis deadband in pixels to prevent jitter double-counting
+  deadband_px: 12.0
+  # Minimum frames a track must persist before counting
+  min_track_frames: 3
+
+deepstream:
+  pgie_config: "pipeline/config/pgie_vehicle_config.txt"
+  sgie_color_config: "pipeline/config/sgie_color_config.txt"
+  tracker_config: "pipeline/config/tracker_nvdcf.yml"
+  tracker_ll_lib: "/opt/nvidia/deepstream/deepstream/lib/libnvds_nvmultiobjecttracker.so"
+  analytics_config: "pipeline/config/nvdsanalytics_config.txt"
+  class_id_map:
+    0: "car"
+    1: "motorcycle"
+    2: "bus"
+    3: "truck"

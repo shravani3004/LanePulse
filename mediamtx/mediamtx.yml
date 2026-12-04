@@ -1,0 +1,25 @@
+# MediaMTX Configuration for LanePulse
+# Handles RTSP ingestion (FFmpeg), DeepStream annotated RTSP output, and HLS playback.
+
+logLevel: info
+logDestinations: [stdout]
+
+rtsp: yes
+rtspAddress: :8554
+protocols: [tcp, udp]
+
+hls: yes
+hlsAddress: :8888
+hlsAllowOrigin: "*"
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+
+paths:
+  # Simulated live camera feed published by FFmpeg from an MP4 file
+  traffic_in:
+    source: publisher
+
+  # Annotated output video published by NVIDIA DeepStream pipeline
+  traffic_annotated:
+    source: publisher

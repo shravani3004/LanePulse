@@ -1,0 +1,7 @@
+white
+black
+silver
+grey
+red
+blue
+other

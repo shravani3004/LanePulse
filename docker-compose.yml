@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lanepulse-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lanepulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lanepulse}
+      POSTGRES_DB: ${POSTGRES_DB:-lanepulse}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lanepulse} -d ${POSTGRES_DB:-lanepulse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mediamtx:
+    image: bluenviron/mediamtx:1.9.3
+    container_name: lanepulse-mediamtx
+    ports:
+      - "8554:8554"
+      - "8888:8888"
+    volumes:
+      - ./mediamtx/mediamtx.yml:/mediamtx.yml:ro
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lanepulse-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-lanepulse}:${POSTGRES_PASSWORD:-lanepulse}@postgres:5432/${POSTGRES_DB:-lanepulse}
+      PROCESSING_MODE: ${PROCESSING_MODE:-DEMO}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000}
+      HLS_INPUT_URL: http://localhost:8888/traffic_in/index.m3u8
+      HLS_ANNOTATED_URL: http://localhost:8888/traffic_annotated/index.m3u8
+      RTSP_INPUT_URL: rtsp://mediamtx:8554/traffic_in
+      RTSP_ANNOTATED_URL: rtsp://mediamtx:8554/traffic_annotated
+    ports:
+      - "8000:8000"
+
+volumes:
+  postgres_data:

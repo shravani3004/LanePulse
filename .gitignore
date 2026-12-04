@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.db
+*.sqlite3
+.pytest_cache/
+
+# Environment
+.env
+backend/.env
+frontend/.env
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Pipeline / Models / Videos
+pipeline/models/*.engine
+pipeline/models/*.onnx
+pipeline/models/*.trt
+data/videos/*.mp4
+data/videos/*.avi
+data/videos/*.mkv
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+*.db
+runs/
+
+# Large video files
+*.mp4
+*.webm
+*.avi
+*.mkv
+
+# Generated outputs
+runs/

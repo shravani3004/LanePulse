@@ -1,0 +1,26 @@
+# Primary GIE (Vehicle Detection) Configuration for NVIDIA DeepStream 8.0
+# Place your ONNX / TensorRT engine file under pipeline/models/ before running.
+
+[property]
+gpu-id=0
+net-scale-factor=0.0039215697906911373
+model-color-format=0
+onnx-file=../models/vehicle_detector.onnx
+model-engine-file=../models/vehicle_detector.onnx_b1_gpu0_fp16.engine
+labelfile-path=../models/vehicle_labels.txt
+batch-size=1
+network-mode=2
+num-detected-classes=4
+interval=0
+gie-unique-id=1
+process-mode=1
+network-type=0
+cluster-mode=2
+maintain-aspect-ratio=1
+parse-bbox-func-name=NvDsInferParseCustomYoloV8
+custom-lib-path=/opt/nvidia/deepstream/deepstream/lib/libnvds_infercustomparser.so
+
+[class-attrs-all]
+pre-cluster-threshold=0.35
+nms-iou-threshold=0.45
+topk=100

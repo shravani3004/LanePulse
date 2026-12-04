@@ -1,0 +1,18 @@
+# NVIDIA DeepStream nvdsanalytics Configuration for LanePulse
+
+[property]
+enable=1
+config-width=1280
+config-height=720
+osd-mode=2
+display-font-size=12
+
+[line-crossing-stream-0]
+enable=1
+# Direction arrow (IN): crossing from y < 460 to y > 460
+line-crossing-IN=640;400;640;520;120;460;1160;460
+# Opposite crossing (OUT)
+line-crossing-OUT=640;520;640;400;120;460;1160;460
+extended=0
+mode=balanced
+class-id=0;1;2;3
