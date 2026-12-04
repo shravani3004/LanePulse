@@ -1,5 +1,5 @@
 <img width="1920" height="866" alt="image" src="https://github.com/user-attachments/assets/32339951-f0e9-477b-9177-afc2e3850c13" />
-# LanePulse – Real-Time Vehicle Analytics Pipeline
+## LanePulse – Real-Time Vehicle Analytics Pipeline
 
 ## Project Overview
 
